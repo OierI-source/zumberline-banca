@@ -68,7 +68,9 @@ fi
 # Genera los secretos internos que estén vacíos (nunca se sobreescriben)
 cd "$APP_DIR"
 "$VENV/bin/python" -c "from zumberline.crypto.keys import generate_env_secrets as g; [print(f'{k}={v}') for k, v in g().items()]" |
-while IFS='=' read -r clave valor; do
+while read -r linea; do
+  # Se separa por el PRIMER '=' (los valores base64 terminan en '=' y no deben perderse)
+  clave=${linea%%=*}; valor=${linea#*=}
   if grep -q "^${clave}=$" "$ENV_FILE"; then
     sed -i "s|^${clave}=$|${clave}=${valor}|" "$ENV_FILE"
     echo "  $clave generado"
