@@ -34,7 +34,7 @@ La app corre como servicio `zumberline` (usuario sin privilegios ni shell, syste
 
 ## 2. Subir la app a GitHub (una vez, desde Windows)
 
-1. Crear en GitHub un repositorio **privado** vacío (sin README), por ejemplo `zumberline-finanzas`.
+1. Crear en GitHub un repositorio **privado** vacío (sin README), `zumberline-banca`.
 2. En PowerShell, dentro de la carpeta de la app:
 
 ```powershell
@@ -44,7 +44,7 @@ git add .
 git status          # COMPROBAR: no deben aparecer .env, instance/, .venv/, *.pem, *.db
 git check-ignore -v .env instance/audit.db .venv   # debe listar los tres
 git commit -m "Zumberline Finanzas 1.0 + despliegue Debian"
-git remote add origin https://github.com/USUARIO/zumberline-finanzas.git
+git remote add origin https://github.com/bit6equipo6/zumberline-banca.git
 git push -u origin main
 git tag v1.0 ; git push origin v1.0
 ```
@@ -249,7 +249,7 @@ Se usa `ssh.github.com:443` por si la red del centro bloquea el puerto 22.
 
 ```bash
 apt install -y git
-git clone git@github-zumberline:USUARIO/zumberline-finanzas.git /opt/zumberline/app
+git clone git@github-zumberline:bit6equipo6/zumberline-banca.git /opt/zumberline/app
 bash /opt/zumberline/app/deploy/debian/instalar.sh
 ```
 
