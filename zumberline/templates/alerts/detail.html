@@ -1,0 +1,49 @@
+{# =========================================================================
+   templates/alerts/detail.html — DETALLE DE ALERTA
+   ========================================================================= #}
+{% extends "base.html" %}
+{% from "macros/ui.html" import icon, badge %}
+{% block title %}Alerta{% endblock %}
+{% block page_title %}Detalle de alerta{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('alerts.index') }}">{{ icon("arrow-left", "icon icon-sm") }} Volver a alertas</a>
+<div class="page-head">
+  <div>
+    <p class="eyebrow">{{ alert.type|replace("_", " ") }}</p>
+    <h1>{{ alert.title }}</h1>
+    <p>{{ alert.created_at|fecha }}</p>
+  </div>
+  <div class="row">
+    {{ badge(alert.severity|severity_label, alert.severity|tone) }}
+    {{ badge(alert.status|alert_status_label, alert.status|tone) }}
+  </div>
+</div>
+<div class="grid grid-main">
+  <section class="panel panel-body stack">
+    <h2>Descripción</h2>
+    <p>{{ alert.description }}</p>
+    {% if alert.recommended_action %}
+      <div class="callout callout-info">{{ icon("info") }}<div><strong>Acción recomendada por el banco</strong><br>{{ alert.recommended_action }}</div></div>
+    {% endif %}
+    {% if can_ack %}
+      <form method="post" action="{{ url_for('alerts.acknowledge', alert_id=alert.id) }}"
+            data-confirm="¿Confirmas que has revisado esta alerta?">
+        {{ ack_form.hidden_tag() }}
+        <button class="btn btn-primary" type="submit">{{ icon("check") }} Confirmar alerta</button>
+      </form>
+    {% endif %}
+  </section>
+  <aside class="panel panel-body">
+    <dl class="details">
+      <dt>Severidad</dt><dd>{{ alert.severity|severity_label }}</dd>
+      <dt>Estado</dt><dd>{{ alert.status|alert_status_label }}</dd>
+      <dt>Creada</dt><dd>{{ alert.created_at|fecha }}</dd>
+      <dt>Resuelta</dt><dd>{{ alert.resolved_at|fecha }}</dd>
+      {% if alert.transaction_id and current_user.can(Permission.TRANSACTIONS_VIEW) %}
+        <dt>Movimiento</dt><dd><a href="{{ url_for('transactions.detail', transaction_id=alert.transaction_id) }}">Ver operación</a></dd>
+      {% endif %}
+      <dt>Identificador</dt><dd><code>{{ alert.id }}</code></dd>
+    </dl>
+  </aside>
+</div>
+{% endblock %}

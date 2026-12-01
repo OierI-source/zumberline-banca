@@ -1,0 +1,65 @@
+{# =========================================================================
+   templates/transactions/index.html — MOVIMIENTOS
+   Filtros por GET (URL compartible) + exportación firmada por POST + CSRF.
+   ========================================================================= #}
+{% extends "base.html" %}
+{% from "macros/ui.html" import icon, badge, empty, pagination, initials %}
+{% block title %}Movimientos{% endblock %}
+{% block page_title %}Movimientos{% endblock %}
+{% block content %}
+{% set args = request.args.to_dict() %}{% set _ = args.pop("page", None) %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Actividad</p>
+    <h1>Movimientos de tarjetas</h1>
+    <p>Todas las operaciones con su análisis de riesgo antifraude.</p>
+  </div>
+  {% if can_export %}
+    <form method="post" action="{{ url_for('transactions.export') }}" class="inline">
+      {{ export_form.hidden_tag() }}
+      {% for key, value in args.items() %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+      <button class="btn btn-secondary" type="submit" title="ZIP con CSV + firma digital RSA">{{ icon("download") }} Exportar firmado</button>
+    </form>
+  {% endif %}
+</div>
+
+<section class="panel">
+  <form method="get" class="filters" role="search">
+    <div class="field">{{ form.status.label }}{{ form.status() }}</div>
+    <div class="field">{{ form.risk_level.label }}{{ form.risk_level() }}</div>
+    <div class="field">{{ form.date_from.label }}{{ form.date_from() }}</div>
+    <div class="field">{{ form.date_to.label }}{{ form.date_to() }}</div>
+    <div class="row">
+      <button class="btn btn-primary" type="submit">{{ icon("filter") }} Filtrar</button>
+      {% if args %}<a class="btn btn-ghost" href="{{ url_for('transactions.index') }}">Limpiar</a>{% endif %}
+    </div>
+  </form>
+  {% for name, errors in form.errors.items() %}{% for e in errors %}<p class="field-error panel-body">{{ e }}</p>{% endfor %}{% endfor %}
+
+  {% if page.items %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Comercio</th><th>Fecha</th><th>País</th><th>Riesgo</th><th>Estado</th><th class="text-right">Importe</th></tr></thead>
+        <tbody>
+          {% for tx in page.items %}
+            <tr>
+              <td><a class="merchant row-link" href="{{ url_for('transactions.detail', transaction_id=tx.id) }}">
+                <span class="merchant-icon">{{ initials(tx.merchant_name) }}</span>
+                <span><span class="merchant-name">{{ tx.merchant_name }}</span><br><span class="muted small">{{ tx.mcc|mcc_label }}</span></span>
+              </a></td>
+              <td class="muted nowrap">{{ tx.created_at|fecha }}</td>
+              <td><span class="tag">{{ tx.merchant_country }}</span></td>
+              <td>{{ badge(tx.risk_level|risk_label ~ " · " ~ tx.risk_score, tx.risk_level|tone) }}</td>
+              <td>{{ badge(tx.status|status_label, tx.status|tone) }}</td>
+              <td class="text-right amount">{{ tx.amount|eur(tx.currency) }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {{ pagination(page_number, page.has_previous, page.has_next, "transactions.index", args) }}
+  {% else %}
+    {{ empty("No hay movimientos", "No se han encontrado operaciones con los filtros seleccionados.", "list") }}
+  {% endif %}
+</section>
+{% endblock %}

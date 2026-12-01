@@ -1,0 +1,104 @@
+{# =========================================================================
+   templates/macros/ui.html — COMPONENTES REUTILIZABLES DE LA INTERFAZ
+   Iconos SVG, etiquetas de estado, campos de formulario, tarjeta bancaria,
+   barras de progreso y paginación. Sin estilos ni scripts en línea (CSP).
+   ========================================================================= #}
+
+{% macro icon(name, cls="icon") -%}
+<svg class="{{ cls }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+{%- if name == "home" %}<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/>
+{%- elif name == "card" %}<rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19"/><path d="M6.5 15h4"/>
+{%- elif name == "list" %}<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/>
+{%- elif name == "bell" %}<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>
+{%- elif name == "shield" %}<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>
+{%- elif name == "logout" %}<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>
+{%- elif name == "plus" %}<path d="M12 5v14M5 12h14"/>
+{%- elif name == "download" %}<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>
+{%- elif name == "check" %}<path d="M20 6 9 17l-5-5"/>
+{%- elif name == "x" %}<path d="M18 6 6 18M6 6l12 12"/>
+{%- elif name == "alert" %}<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>
+{%- elif name == "lock" %}<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+{%- elif name == "user" %}<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>
+{%- elif name == "menu" %}<path d="M4 6h16M4 12h16M4 18h16"/>
+{%- elif name == "arrow-left" %}<path d="M19 12H5M12 19l-7-7 7-7"/>
+{%- elif name == "arrow-right" %}<path d="M5 12h14M12 5l7 7-7 7"/>
+{%- elif name == "key" %}<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"/>
+{%- elif name == "wallet" %}<path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3v3a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2V5"/>
+{%- elif name == "chart" %}<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-6"/>
+{%- elif name == "building" %}<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M12 6h.01M16 6h.01M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01"/>
+{%- elif name == "refresh" %}<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>
+{%- elif name == "filter" %}<path d="M22 3H2l8 9.5V19l4 2v-8.5z"/>
+{%- elif name == "cart" %}<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2 2h3l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/>
+{%- elif name == "fingerprint" %}<path d="M12 10a2 2 0 0 0-2 2c0 1-.1 2.5-.3 4"/><path d="M14 13.1c0 2.4 0 6.4-1 8.9"/><path d="M17.3 21c.1-.6.4-2.3.5-3"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M21.8 16c.2-2 .1-5.4 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .3-2"/><path d="M8.7 22c.2-.7.4-1.3.6-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/>
+{%- elif name == "info" %}<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>
+{%- elif name == "clock" %}<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
+{%- elif name == "unlock" %}<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>
+{%- else %}<circle cx="12" cy="12" r="9"/>
+{%- endif %}
+</svg>
+{%- endmacro %}
+
+{% macro badge(text, tone="neutral") -%}
+<span class="badge badge-{{ tone }}">{{ text }}</span>
+{%- endmacro %}
+
+{% macro field(f, hint=None, icon_name=None) -%}
+<div class="field{% if f.errors %} has-error{% endif %}">
+  {{ f.label }}
+  {% if icon_name %}<div class="input-icon">{{ icon(icon_name) }}{{ f(**kwargs) }}</div>{% else %}{{ f(**kwargs) }}{% endif %}
+  {% if hint %}<p class="hint">{{ hint }}</p>{% endif %}
+  {% for error in f.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+</div>
+{%- endmacro %}
+
+{% macro progress(percent, tone=None) -%}
+<svg class="progress{% if tone %} tone-{{ tone }}{% endif %}" viewBox="0 0 100 8" preserveAspectRatio="none" role="img" aria-label="{{ percent }} %">
+  <rect class="track" x="0" y="0" width="100" height="8" rx="4"/>
+  {% if percent > 0 %}<rect class="fill" x="0" y="0" width="{{ [percent, 100]|min }}" height="8" rx="4"/>{% endif %}
+</svg>
+{%- endmacro %}
+
+{% macro bank_card(card) -%}
+<div class="bank-card{% if not card.is_virtual %} is-primary{% endif %}{% if not card.is_active %} is-inactive{% endif %}">
+  <div class="bank-card-top">
+    <div class="bank-card-brand">
+      <img src="{{ url_for('static', filename='img/logo-mark.png') }}" alt="" width="26" height="26">ZUMBERLINE
+    </div>
+    <div class="bank-card-type">
+      {% if not card.is_virtual %}Principal{% elif card.is_single_use %}Virtual · un solo uso{% else %}Virtual · permanente{% endif %}
+    </div>
+  </div>
+  <div class="row"><span class="chip" aria-hidden="true"></span></div>
+  <div class="bank-card-pan">{{ card.masked_pan }}</div>
+  <div class="bank-card-bottom">
+    <div><span class="bank-card-label">Disponible</span><strong>{{ card.available_limit|eur }}</strong></div>
+    <div class="text-right"><span class="bank-card-label">Caduca</span><strong>{{ card.expires_at.strftime('%m/%y') }}</strong></div>
+  </div>
+</div>
+{%- endmacro %}
+
+{% macro pagination(page_number, has_previous, has_next, endpoint, args) -%}
+<nav class="pagination" aria-label="Paginación">
+  <span>Página {{ page_number }}</span>
+  <div class="row">
+    {% if has_previous %}
+      <a class="btn btn-secondary btn-sm" href="{{ url_for(endpoint, page=page_number - 1, **args) }}">{{ icon("arrow-left", "icon icon-sm") }} Anterior</a>
+    {% endif %}
+    {% if has_next %}
+      <a class="btn btn-secondary btn-sm" href="{{ url_for(endpoint, page=page_number + 1, **args) }}">Siguiente {{ icon("arrow-right", "icon icon-sm") }}</a>
+    {% endif %}
+  </div>
+</nav>
+{%- endmacro %}
+
+{% macro empty(title, text, icon_name="info") -%}
+<div class="empty">
+  {{ icon(icon_name) }}
+  <h3>{{ title }}</h3>
+  <p>{{ text }}</p>
+</div>
+{%- endmacro %}
+
+{% macro initials(name) -%}
+{{ (name or "?")[:2]|upper }}
+{%- endmacro %}

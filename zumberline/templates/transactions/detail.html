@@ -1,0 +1,61 @@
+{# =========================================================================
+   templates/transactions/detail.html — DETALLE DE MOVIMIENTO + RIESGO
+   ========================================================================= #}
+{% extends "base.html" %}
+{% from "macros/ui.html" import icon, badge %}
+{% block title %}Movimiento{% endblock %}
+{% block page_title %}Detalle del movimiento{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('transactions.index') }}">{{ icon("arrow-left", "icon icon-sm") }} Volver a movimientos</a>
+<div class="page-head">
+  <div>
+    <p class="eyebrow">{{ tx.mcc|mcc_label }}</p>
+    <h1>{{ tx.merchant_name }}</h1>
+    <p>{{ tx.created_at|fecha }} · {{ tx.merchant_country }}</p>
+  </div>
+  {{ badge(tx.status|status_label, tx.status|tone) }}
+</div>
+
+<div class="grid grid-2">
+  <section class="panel panel-body stack">
+    <span class="muted">Importe</span>
+    <div class="hero-amount">{{ tx.amount|eur(tx.currency) }}</div>
+    <dl class="details">
+      <dt>Estado</dt><dd>{{ tx.status|status_label }}</dd>
+      <dt>Comercio</dt><dd>{{ tx.merchant_name }}</dd>
+      <dt>País</dt><dd>{{ tx.merchant_country }}</dd>
+      <dt>Categoría (MCC)</dt><dd>{{ tx.mcc }} · {{ tx.mcc|mcc_label }}</dd>
+      <dt>Liquidada</dt><dd>{{ tx.settled_at|fecha }}</dd>
+      <dt>Origen</dt><dd>{{ tx.created_by }}</dd>
+      {% if current_user.can(Permission.CARDS_VIEW) %}
+        <dt>Tarjeta</dt><dd><a href="{{ url_for('cards.detail', card_id=tx.card_id) }}">Ver tarjeta</a></dd>
+      {% endif %}
+      <dt>Identificador</dt><dd><code>{{ tx.id }}</code></dd>
+    </dl>
+  </section>
+
+  <section class="panel panel-body stack">
+    <h2>Análisis de riesgo del banco</h2>
+    {% set score = [[tx.risk_score, 0]|max, 100]|min %}
+    <div class="gauge">
+      <svg viewBox="0 0 100 100" role="img" aria-label="Puntuación de riesgo {{ score }} sobre 100">
+        <circle class="ring-track" cx="50" cy="50" r="42" fill="none" stroke-width="10"/>
+        <circle class="ring-fill" cx="50" cy="50" r="42" fill="none" stroke-width="10"
+                stroke-dasharray="{{ (263.9 * score / 100)|round(1) }} 263.9" transform="rotate(-90 50 50)"/>
+      </svg>
+      <div>
+        <div class="gauge-value">{{ score }}/100</div>
+        {{ badge("Riesgo " ~ (tx.risk_level|risk_label|lower), tx.risk_level|tone) }}
+      </div>
+    </div>
+    {% if tx.risk_flags %}
+      <div>
+        <p class="field-label">Indicadores detectados</p>
+        <div class="row">{% for flag in tx.risk_flags %}<span class="tag">{{ flag }}</span>{% endfor %}</div>
+      </div>
+    {% else %}
+      <div class="callout callout-success">{{ icon("check") }}<div class="small">El banco no ha detectado indicadores de fraude en esta operación.</div></div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

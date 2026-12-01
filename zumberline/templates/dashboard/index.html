@@ -1,0 +1,170 @@
+{# =========================================================================
+   templates/dashboard/index.html — PANEL PRINCIPAL
+   Cada bloque solo aparece si el rol tiene permiso (data.* es None si no).
+   Gráficos en SVG generados en el servidor: sin librerías JS externas.
+   ========================================================================= #}
+{% extends "base.html" %}
+{% from "macros/ui.html" import icon, badge, progress, empty, initials, bank_card %}
+{% block title %}Panel{% endblock %}
+{% block page_title %}Panel de control{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">{{ data.company.company_name if data.company else "Zumberline" }}</p>
+    <h1>Hola, {{ current_user.display_name.split()[0] }}</h1>
+    <p>Este es el estado financiero de tu empresa en MKD Fintech.</p>
+  </div>
+  <div class="row">
+    {% if current_user.can(Permission.TRANSACTIONS_VIEW) %}<a class="btn btn-secondary" href="{{ url_for('transactions.index') }}">{{ icon("list") }} Movimientos</a>{% endif %}
+    {% if current_user.can(Permission.CARDS_CREATE) %}<a class="btn btn-primary" href="{{ url_for('cards.create') }}">{{ icon("plus") }} Nueva tarjeta virtual</a>{% endif %}
+  </div>
+</div>
+
+{% if data.errors %}
+  <div class="flashes">
+    {% for error in data.errors %}<div class="flash flash-warning">{{ icon("alert") }}<span class="flash-text">{{ error }}</span></div>{% endfor %}
+  </div>
+{% endif %}
+
+{# ---------------- KPIs ---------------- #}
+<section class="grid grid-4" aria-label="Indicadores clave">
+  {% if data.portfolio %}
+    <article class="panel kpi kpi-hero">
+      <div class="kpi-label"><span class="kpi-icon">{{ icon("wallet") }}</span> Crédito disponible</div>
+      <div class="kpi-value">{{ data.portfolio.total_available|eur }}</div>
+      <div class="kpi-foot">de {{ data.portfolio.total_limit|eur }} de límite total</div>
+    </article>
+    <article class="panel kpi">
+      <div class="kpi-label"><span class="kpi-icon">{{ icon("card") }}</span> Tarjetas virtuales activas</div>
+      <div class="kpi-value">{{ data.portfolio.active_virtual_count }}</div>
+      <div class="kpi-foot">{{ data.portfolio.virtual|length }} virtuales · {{ data.portfolio.blocked_count }} bloqueadas</div>
+    </article>
+  {% endif %}
+  {% if data.recent_transactions is not none %}
+    <article class="panel kpi">
+      <div class="kpi-label"><span class="kpi-icon">{{ icon("chart") }}</span> Gasto últimos 14 días</div>
+      <div class="kpi-value">{{ data.spending_total|eur }}</div>
+      <div class="kpi-foot">{{ data.declined_count }} operaciones denegadas</div>
+    </article>
+  {% endif %}
+  {% if data.open_alerts is not none %}
+    <article class="panel kpi">
+      <div class="kpi-label"><span class="kpi-icon">{{ icon("bell") }}</span> Alertas abiertas</div>
+      <div class="kpi-value">{{ data.open_alerts_count }}</div>
+      <div class="kpi-foot">{% if data.open_alerts_count %}Requieren revisión{% else %}Todo en orden{% endif %}</div>
+    </article>
+  {% endif %}
+</section>
+
+<div class="grid grid-main" >
+  <div class="stack">
+    {# ---------------- Gráfico de gasto ---------------- #}
+    {% if data.recent_transactions is not none %}
+    <section class="panel">
+      <div class="panel-head">
+        <div><h2>Evolución del gasto</h2><p>Operaciones no denegadas por día</p></div>
+        <span class="chart-total">{{ data.spending_total|eur }}</span>
+      </div>
+      <div class="panel-body">
+        {% set bars = data.spending_by_day %}
+        {% set slot = 700 / (bars|length or 1) %}
+        <svg class="chart" viewBox="0 0 700 230" role="img" aria-label="Gráfico de gasto diario de los últimos 14 días">
+          {% for y in [20, 70, 120, 170] %}<line class="grid-line" x1="0" x2="700" y1="{{ y }}" y2="{{ y }}"/>{% endfor %}
+          {% for bar in bars %}
+            {% set h = (bar.height * 1.5)|round(1) %}
+            {% set x = loop.index0 * slot + slot * 0.2 %}
+            <rect class="{{ 'bar' if bar.height > 0 else 'bar-empty' }}" x="{{ x|round(1) }}" y="{{ (170 - [h, 3]|max)|round(1) }}" width="{{ (slot * 0.6)|round(1) }}" height="{{ [h, 3]|max }}" rx="6">
+              <title>{{ bar.day.strftime('%d/%m') }}: {{ bar.amount|eur }}</title>
+            </rect>
+            {% if loop.index0 % 2 == 0 or loop.last %}
+              <text class="axis-label" x="{{ (x + slot * 0.3)|round(1) }}" y="200" text-anchor="middle">{{ bar.day|fecha_corta }}</text>
+            {% endif %}
+          {% endfor %}
+        </svg>
+      </div>
+    </section>
+
+    {# ---------------- Últimos movimientos ---------------- #}
+    <section class="panel">
+      <div class="panel-head">
+        <div><h2>Últimos movimientos</h2><p>Actividad reciente de todas las tarjetas</p></div>
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('transactions.index') }}">Ver todos {{ icon("arrow-right", "icon icon-sm") }}</a>
+      </div>
+      {% if data.recent_transactions %}
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Comercio</th><th>Fecha</th><th>Estado</th><th class="text-right">Importe</th></tr></thead>
+            <tbody>
+              {% for tx in data.recent_transactions %}
+                <tr>
+                  <td><a class="merchant row-link" href="{{ url_for('transactions.detail', transaction_id=tx.id) }}">
+                    <span class="merchant-icon">{{ initials(tx.merchant_name) }}</span>
+                    <span><span class="merchant-name">{{ tx.merchant_name }}</span><br><span class="muted small">{{ tx.mcc|mcc_label }}</span></span>
+                  </a></td>
+                  <td class="muted nowrap">{{ tx.created_at|fecha }}</td>
+                  <td>{{ badge(tx.status|status_label, tx.status|tone) }}</td>
+                  <td class="text-right amount">{{ tx.amount|eur(tx.currency) }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        {{ empty("Sin movimientos", "No hay operaciones en los últimos 14 días.", "list") }}
+      {% endif %}
+    </section>
+    {% endif %}
+  </div>
+
+  <div class="stack">
+    {# ---------------- Tarjeta principal ---------------- #}
+    {% if data.portfolio %}
+      {% for card in data.portfolio.primary[:1] %}
+        <section class="panel panel-body stack">
+          <div class="spread"><h2>Tarjeta principal</h2>{{ badge(card.status|card_status_label, card.status|tone) }}</div>
+          <a class="card-tile" href="{{ url_for('cards.detail', card_id=card.id) }}">
+            {{ bank_card(card) }}
+          </a>
+          <div class="usage">
+            <div class="usage-row"><span>Consumido {{ card.used_amount|eur }}</span><span>{{ card.usage_percent }} %</span></div>
+            {{ progress(card.usage_percent) }}
+          </div>
+        </section>
+      {% endfor %}
+    {% endif %}
+
+    {# ---------------- Riesgo ---------------- #}
+    {% if data.risk_distribution %}
+    <section class="panel">
+      <div class="panel-head"><div><h2>Nivel de riesgo</h2><p>Clasificación antifraude del banco</p></div></div>
+      <div class="panel-body risk-list">
+        {% for slice in data.risk_distribution %}
+          <div class="risk-item">
+            <div class="spread"><span>{{ slice.level|risk_label }}</span><span class="muted">{{ slice.count }} · {{ slice.percent }} %</span></div>
+            {{ progress(slice.percent, slice.level|tone) }}
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+    {# ---------------- Alertas ---------------- #}
+    {% if data.open_alerts is not none %}
+    <section class="panel">
+      <div class="panel-head">
+        <div><h2>Alertas pendientes</h2><p>Avisos de seguridad del banco</p></div>
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('alerts.index') }}">Ver {{ icon("arrow-right", "icon icon-sm") }}</a>
+      </div>
+      {% for alert in data.open_alerts %}
+        <a class="alert-item" href="{{ url_for('alerts.detail', alert_id=alert.id) }}">
+          <span class="alert-dot tone-{{ alert.severity|tone }}">{{ icon("alert") }}</span>
+          <span><span class="alert-title">{{ alert.title }}</span><br><span class="muted small">{{ alert.severity|severity_label }} · {{ alert.created_at|fecha }}</span></span>
+        </a>
+      {% else %}
+        {{ empty("Sin alertas", "No hay alertas pendientes de revisión.", "shield") }}
+      {% endfor %}
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,41 @@
+# =============================================================================
+#  Integración continua: en CADA cambio se ejecutan automáticamente
+#   1. Pruebas + cobertura mínima del 80 %        (RA4)
+#   2. bandit: análisis estático de seguridad      (RA6, SAST)
+#   3. pip-audit: dependencias con CVE conocidas   (OWASP 2025 A03 Supply Chain)
+#   4. Construcción de la imagen Docker            (RA8)
+#  Si cualquier paso falla, el cambio NO se puede desplegar.
+# =============================================================================
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read   # mínimo privilegio también para el pipeline
+
+jobs:
+  test-and-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar dependencias
+        run: pip install -r requirements-dev.txt
+      - name: Pruebas y cobertura
+        run: pytest --cov=zumberline --cov-report=term-missing --cov-fail-under=80
+      - name: Análisis estático de seguridad (bandit)
+        run: bandit -r zumberline -q
+      - name: Auditoría de dependencias (pip-audit)
+        run: pip-audit -r requirements.txt
+
+  docker:
+    needs: test-and-scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construir imagen
+        run: docker build -t zumberline-finanzas:ci .

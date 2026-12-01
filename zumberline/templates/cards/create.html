@@ -1,0 +1,56 @@
+{# =========================================================================
+   templates/cards/create.html — CREAR TARJETA VIRTUAL
+   El límite máximo mostrado depende del NIVEL DE AUTORIZACIÓN del rol.
+   La validación real se hace en el servidor (forms.py + card_service.py).
+   ========================================================================= #}
+{% extends "base.html" %}
+{% from "macros/ui.html" import icon, field %}
+{% block title %}Nueva tarjeta virtual{% endblock %}
+{% block page_title %}Nueva tarjeta virtual{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('cards.index') }}">{{ icon("arrow-left", "icon icon-sm") }} Volver a tarjetas</a>
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Emisión</p>
+    <h1>Crear tarjeta virtual</h1>
+    <p>La tarjeta se emite al instante en MKD Fintech y queda registrada en la auditoría.</p>
+  </div>
+</div>
+
+<div class="grid grid-main">
+  <form method="post" class="panel panel-body form-grid" novalidate>
+    {{ form.hidden_tag() }}
+    <div class="field choice-group">
+      <span class="field-label">{{ form.usage_type.label.text }}</span>
+      {{ form.usage_type() }}
+      {% for error in form.usage_type.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+    </div>
+    <div class="form-grid form-grid-2">
+      {{ field(form.limit, hint="Máximo según tu perfil: " ~ (max_limit|eur), type="number", step="0.01", min="0.01", max=max_limit, inputmode="decimal") }}
+      {{ field(form.expires_in_days, hint="Entre 1 y 1095 días", type="number", min="1", max="1095") }}
+    </div>
+    {{ field(form.allowed_mcc, hint="Opcional: la tarjeta solo funcionará en comercios de esta categoría.") }}
+    {{ field(form.merchant_restriction, hint="Opcional: nombre exacto del comercio autorizado.", maxlength="120") }}
+    <div class="row">
+      <button class="btn btn-primary btn-lg" type="submit">{{ icon("card") }} Emitir tarjeta</button>
+      <a class="btn btn-ghost" href="{{ url_for('cards.index') }}">Cancelar</a>
+    </div>
+  </form>
+
+  <aside class="stack">
+    <div class="panel panel-body stack">
+      <h2>Tu nivel de autorización</h2>
+      <div class="hero-amount">{{ max_limit|eur }}</div>
+      <p class="muted small">Importe máximo por tarjeta que tu rol ({{ current_user.role_labels|join(", ") }}) puede emitir. Para importes superiores contacta con Administración.</p>
+    </div>
+    <div class="callout callout-info">
+      {{ icon("info") }}
+      <div class="small">
+        <strong>¿Cuál elegir?</strong><br>
+        <b>Un solo uso:</b> se invalida tras la primera compra. Ideal para pagos puntuales o comercios desconocidos.<br>
+        <b>Permanente:</b> para proveedores recurrentes (suscripciones, software...). Puedes limitarla a una categoría o comercio.
+      </div>
+    </div>
+  </aside>
+</div>
+{% endblock %}

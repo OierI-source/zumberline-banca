@@ -1,0 +1,26 @@
+{# =========================================================================
+   templates/errors/error.html — PÁGINA DE ERROR GENÉRICA
+   Nunca muestra trazas ni detalles internos: solo un mensaje amable y el
+   código de incidencia (request_id) para buscarlo en los logs.
+   ========================================================================= #}
+{% extends "base.html" %}
+{% from "macros/ui.html" import icon %}
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+
+{% macro error_body() %}
+<div class="error-page">
+  <div>
+    <div class="error-code">{{ status }}</div>
+    <h1>{{ title }}</h1>
+    <p>{{ message }}</p>
+    <div class="row" >
+      <a class="btn btn-primary" href="{{ url_for('dashboard.index') }}">{{ icon("home") }} Volver al inicio</a>
+    </div>
+    {% if request_id %}<p class="muted small">Código de incidencia: <code>{{ request_id }}</code></p>{% endif %}
+  </div>
+</div>
+{% endmacro %}
+
+{% block content %}{{ error_body() }}{% endblock %}
+{% block standalone %}{{ error_body() }}{% endblock %}

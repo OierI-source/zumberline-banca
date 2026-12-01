@@ -1,0 +1,89 @@
+{# =========================================================================
+   templates/cards/detail.html — DETALLE DE TARJETA
+   Los botones de acción solo aparecen si el rol tiene permiso (can_*),
+   pero el servidor vuelve a comprobarlo al recibir el POST.
+   ========================================================================= #}
+{% extends "base.html" %}
+{% from "macros/ui.html" import icon, badge, progress, empty, bank_card, field, initials %}
+{% block title %}Tarjeta {{ card.last4 }}{% endblock %}
+{% block page_title %}Tarjeta ···· {{ card.last4 }}{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('cards.index') }}">{{ icon("arrow-left", "icon icon-sm") }} Volver a tarjetas</a>
+<div class="page-head">
+  <div>
+    <p class="eyebrow">{{ "Tarjeta virtual" if card.is_virtual else "Tarjeta principal" }}</p>
+    <h1>{{ card.masked_pan }}</h1>
+    <p>Emitida el {{ card.created_at|fecha }}</p>
+  </div>
+  <div class="row">
+    {% if can_purchase %}
+      <a class="btn btn-secondary" href="{{ url_for('cards.purchase', card_id=card.id) }}">{{ icon("cart") }} Simular compra</a>
+    {% endif %}
+    {% if can_revoke and card.is_active %}
+      <form method="post" action="{{ url_for('cards.revoke', card_id=card.id) }}" class="inline"
+            data-confirm="¿Seguro que quieres revocar la tarjeta {{ card.masked_pan }}? Esta acción no se puede deshacer.">
+        {{ revoke_form.hidden_tag() }}
+        <button class="btn btn-danger" type="submit">{{ icon("x") }} Revocar tarjeta</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid grid-2">
+  <div class="stack">
+    <div class="card-showcase">{{ bank_card(card) }}</div>
+    {% if can_unblock %}
+      <form method="post" action="{{ url_for('cards.unblock', card_id=card.id) }}" class="panel panel-body form-grid">
+        {{ unblock_form.hidden_tag() }}
+        <div class="callout callout-danger">{{ icon("lock") }}<div class="small"><strong>Tarjeta bloqueada.</strong> Puedes solicitar al banco que revise el bloqueo.</div></div>
+        {{ field(unblock_form.reason, maxlength="280", placeholder="Explica por qué debe desbloquearse la tarjeta") }}
+        <button class="btn btn-primary" type="submit">{{ icon("unlock") }} Solicitar desbloqueo</button>
+      </form>
+    {% endif %}
+  </div>
+
+  <section class="panel panel-body stack">
+    <div class="spread"><h2>Información</h2>{{ badge(card.status|card_status_label, card.status|tone) }}</div>
+    <dl class="details">
+      <dt>Tipo</dt><dd>{% if not card.is_virtual %}Principal{% elif card.is_single_use %}Virtual de un solo uso{% else %}Virtual permanente{% endif %}</dd>
+      <dt>Límite</dt><dd>{{ card.credit_limit|eur }}</dd>
+      <dt>Disponible</dt><dd>{{ card.available_limit|eur }}</dd>
+      <dt>Categoría permitida</dt><dd>{{ card.allowed_mcc|mcc_label if card.allowed_mcc else "Todas" }}</dd>
+      <dt>Comercio permitido</dt><dd>{{ card.merchant_restriction or "Cualquiera" }}</dd>
+      <dt>Último uso</dt><dd>{{ card.last_used_at|fecha }}</dd>
+      <dt>Caducidad</dt><dd>{{ card.expires_at|fecha }}</dd>
+      <dt>Identificador</dt><dd><code>{{ card.id }}</code></dd>
+    </dl>
+    <div class="usage">
+      <div class="usage-row"><span>Consumido {{ card.used_amount|eur }}</span><span>{{ card.usage_percent }} %</span></div>
+      {{ progress(card.usage_percent) }}
+    </div>
+  </section>
+</div>
+
+{% if transactions is not none %}
+<section class="panel">
+  <div class="panel-head"><div><h2>Movimientos de esta tarjeta</h2><p>Operaciones recientes</p></div></div>
+  {% if transactions %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Comercio</th><th>Fecha</th><th>Riesgo</th><th>Estado</th><th class="text-right">Importe</th></tr></thead>
+        <tbody>
+          {% for tx in transactions %}
+            <tr>
+              <td><a class="merchant row-link" href="{{ url_for('transactions.detail', transaction_id=tx.id) }}"><span class="merchant-icon">{{ initials(tx.merchant_name) }}</span><span class="merchant-name">{{ tx.merchant_name }}</span></a></td>
+              <td class="muted nowrap">{{ tx.created_at|fecha }}</td>
+              <td>{{ badge(tx.risk_level|risk_label, tx.risk_level|tone) }}</td>
+              <td>{{ badge(tx.status|status_label, tx.status|tone) }}</td>
+              <td class="text-right amount">{{ tx.amount|eur(tx.currency) }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    {{ empty("Sin movimientos", "Esta tarjeta todavía no tiene operaciones.", "list") }}
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

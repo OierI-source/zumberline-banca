@@ -1,0 +1,37 @@
+# =============================================================================
+#  /etc/systemd/system/zumberline.service — Zumberline Finanzas (waitress)
+#  Escucha SOLO en 127.0.0.1:8000; el acceso externo es por Apache + HTTPS.
+# =============================================================================
+[Unit]
+Description=Zumberline Finanzas (app bancaria Reto 3)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=zumberline
+Group=zumberline
+WorkingDirectory=/opt/zumberline/app
+EnvironmentFile=/etc/zumberline/zumberline.env
+Environment=PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+ExecStart=/opt/zumberline/venv/bin/waitress-serve --host=127.0.0.1 --port=8000 --ident= --threads=8 wsgi:app
+Restart=on-failure
+RestartSec=3
+
+# --- Bastionado del servicio ---
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/zumberline
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+CapabilityBoundingSet=
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

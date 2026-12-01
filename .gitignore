@@ -1,0 +1,14 @@
+# Secretos y datos locales: NUNCA al repositorio
+.env
+instance/
+*.pem
+*.key
+*.db
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.coverage
+htmlcov/

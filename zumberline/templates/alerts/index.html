@@ -1,0 +1,45 @@
+{# =========================================================================
+   templates/alerts/index.html — ALERTAS DE SEGURIDAD
+   ========================================================================= #}
+{% extends "base.html" %}
+{% from "macros/ui.html" import icon, badge, empty, pagination %}
+{% block title %}Alertas{% endblock %}
+{% block page_title %}Alertas{% endblock %}
+{% block content %}
+{% set args = request.args.to_dict() %}{% set _ = args.pop("page", None) %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Prevención del fraude</p>
+    <h1>Alertas del banco</h1>
+    <p>Avisos generados por el motor de riesgo de MKD Fintech y solicitudes de revisión.</p>
+  </div>
+</div>
+<section class="panel">
+  <form method="get" class="filters" role="search">
+    <div class="field">{{ form.status.label }}{{ form.status() }}</div>
+    <div class="field">{{ form.severity.label }}{{ form.severity() }}</div>
+    <div></div><div></div>
+    <div class="row">
+      <button class="btn btn-primary" type="submit">{{ icon("filter") }} Filtrar</button>
+      {% if args %}<a class="btn btn-ghost" href="{{ url_for('alerts.index') }}">Limpiar</a>{% endif %}
+    </div>
+  </form>
+  {% for alert in page.items %}
+    <a class="alert-item" href="{{ url_for('alerts.detail', alert_id=alert.id) }}">
+      <span class="alert-dot tone-{{ alert.severity|tone if alert.is_open else 'neutral' }}">{{ icon("alert" if alert.is_open else "check") }}</span>
+      <span class="stack-tight">
+        <span class="alert-title">{{ alert.title }}</span><br>
+        <span class="muted small">{{ alert.description|truncate(140) }}</span><br>
+        <span class="row small">
+          {{ badge(alert.severity|severity_label, alert.severity|tone) }}
+          {{ badge(alert.status|alert_status_label, alert.status|tone) }}
+          <span class="muted">{{ alert.created_at|fecha }}</span>
+        </span>
+      </span>
+    </a>
+  {% else %}
+    {{ empty("Sin alertas", "No hay alertas con los filtros seleccionados.", "shield") }}
+  {% endfor %}
+  {% if page.items %}{{ pagination(page_number, page.has_previous, page.has_next, "alerts.index", args) }}{% endif %}
+</section>
+{% endblock %}

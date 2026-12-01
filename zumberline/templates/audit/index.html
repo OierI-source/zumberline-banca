@@ -1,0 +1,76 @@
+{# =========================================================================
+   templates/audit/index.html — REGISTRO DE AUDITORÍA
+   Muestra si la cadena HMAC está íntegra y permite verificarla/exportarla.
+   ========================================================================= #}
+{% extends "base.html" %}
+{% from "macros/ui.html" import icon, badge, empty, pagination %}
+{% block title %}Auditoría{% endblock %}
+{% block page_title %}Auditoría{% endblock %}
+{% block content %}
+{% set args = request.args.to_dict() %}{% set _ = args.pop("page", None) %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Trazabilidad</p>
+    <h1>Registro de auditoría</h1>
+    <p>Quién hizo qué y cuándo. Los eventos no se pueden modificar ni borrar.</p>
+  </div>
+  <div class="row">
+    <form method="post" action="{{ url_for('audit.verify') }}" class="inline">
+      {{ action_form.hidden_tag() }}
+      <button class="btn btn-secondary" type="submit">{{ icon("refresh") }} Verificar integridad</button>
+    </form>
+    {% if can_export %}
+      <form method="post" action="{{ url_for('audit.export') }}" class="inline">
+        {{ action_form.hidden_tag() }}
+        <button class="btn btn-primary" type="submit">{{ icon("download") }} Exportar firmado</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+
+{% if verification.ok %}
+  <div class="callout callout-success">{{ icon("shield") }}<div><strong>Cadena íntegra.</strong> <span class="small">{{ verification.checked }} eventos verificados con HMAC-SHA256: ninguno ha sido alterado ni eliminado.</span></div></div>
+{% else %}
+  <div class="callout callout-danger">{{ icon("alert") }}<div><strong>¡Integridad comprometida!</strong> <span class="small">La cadena se rompe en el evento #{{ verification.broken_at }}. Notifica al responsable de seguridad.</span></div></div>
+{% endif %}
+
+<section class="panel">
+  <form method="get" class="filters" role="search">
+    <div class="field">{{ form.actor.label }}{{ form.actor(maxlength="64", placeholder="usuario") }}</div>
+    <div class="field">{{ form.action.label }}{{ form.action() }}</div>
+    <div class="field">{{ form.outcome.label }}{{ form.outcome() }}</div>
+    <div></div>
+    <div class="row">
+      <button class="btn btn-primary" type="submit">{{ icon("filter") }} Filtrar</button>
+      {% if args %}<a class="btn btn-ghost" href="{{ url_for('audit.index') }}">Limpiar</a>{% endif %}
+    </div>
+  </form>
+  {% if events %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>#</th><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Resultado</th><th>Detalles</th></tr></thead>
+        <tbody>
+          {% for e in events %}
+            <tr>
+              <td class="muted">{{ e.id }}</td>
+              <td class="nowrap">{{ e.timestamp|fecha }}</td>
+              <td><strong>{{ e.actor }}</strong><br><span class="muted small">{{ e.details.get("ip", "") }}</span></td>
+              <td><code>{{ e.action }}</code>{% if e.target %}<br><span class="muted small">{{ e.target|truncate(24, true) }}</span>{% endif %}</td>
+              <td>{{ badge(e.outcome|outcome_label, e.outcome|tone) }}</td>
+              <td>
+                <details class="event-details">
+                  <summary>Ver</summary>
+                  <pre>{{ e.details|tojson(indent=2) }}</pre>
+                </details>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {{ pagination(page_number, page_number > 1, has_next, "audit.index", args) }}
+  {% else %}
+    {{ empty("Sin eventos", "No hay eventos que coincidan con el filtro.", "shield") }}
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,70 @@
+{# =========================================================================
+   templates/auth/login.html — INICIO DE SESIÓN
+   * Botón de Single Sign-On (Keycloak) + formulario LDAP.
+   * autocomplete="username"/"current-password": compatible con gestores
+     de contraseñas (teoría Autenticación p.59).
+   * El token CSRF va oculto en el formulario (form.hidden_tag()).
+   ========================================================================= #}
+{% extends "base.html" %}
+{% from "macros/ui.html" import icon, field %}
+{% block title %}Acceso{% endblock %}
+{% block standalone %}
+<div class="auth">
+  <section class="auth-brand" aria-label="Zumberline">
+    <div>
+      <img class="logo" src="{{ url_for('static', filename='img/logo.png') }}" alt="Logo de Zumberline" width="120" height="102">
+      <h2>Las finanzas de tu empresa, <span>bajo control y protegidas.</span></h2>
+      <p class="lead">Gestiona tarjetas corporativas, movimientos y alertas de fraude conectados en tiempo real con MKD Fintech.</p>
+      <div class="auth-features">
+        <div class="auth-feature">{{ icon("fingerprint") }}<div><strong>Identidad corporativa única</strong><span>Un solo inicio de sesión (SSO) para todas las aplicaciones de la empresa.</span></div></div>
+        <div class="auth-feature">{{ icon("key") }}<div><strong>Acceso según tu perfil</strong><span>Cada usuario solo ve y opera lo que su rol permite.</span></div></div>
+        <div class="auth-feature">{{ icon("shield") }}<div><strong>Trazabilidad completa</strong><span>Cada operación queda registrada en una auditoría a prueba de manipulaciones.</span></div></div>
+      </div>
+    </div>
+    <p class="auth-foot">© Zumberline · Since 2026 · Conexión cifrada TLS</p>
+  </section>
+
+  <section class="auth-form-wrap">
+    <div class="auth-form">
+      <img class="auth-mobile-logo" src="{{ url_for('static', filename='img/logo.png') }}" alt="Logo de Zumberline" width="72" height="61">
+      <p class="eyebrow">Zumberline Finanzas</p>
+      <h1>Bienvenido de nuevo</h1>
+      <p class="subtitle">Accede con tu identidad corporativa.</p>
+
+      {% if session_expired %}
+        <div class="flashes"><div class="flash flash-info">{{ icon("clock") }}<span class="flash-text">Tu sesión ha caducado por seguridad. Vuelve a iniciar sesión.</span></div></div>
+      {% endif %}
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flashes" role="alert">
+            {% for category, message in messages %}
+              <div class="flash flash-{{ category }}">{{ icon("alert" if category == "error" else "info") }}<span class="flash-text">{{ message }}</span></div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      {% if sso_enabled %}
+        <a class="btn btn-sso btn-block btn-lg" href="{{ url_for('auth.sso_login', next=form.next.data or None) }}">
+          {{ icon("fingerprint") }} Entrar con SSO corporativo
+        </a>
+      {% endif %}
+
+      {% if sso_enabled and password_enabled %}<div class="divider">o con usuario y contraseña</div>{% endif %}
+
+      {% if password_enabled %}
+        <form method="post" action="{{ url_for('auth.login') }}" class="form-grid" novalidate>
+          {{ form.hidden_tag() }}
+          {{ field(form.username, icon_name="user", autocomplete="username", autocapitalize="none", spellcheck="false", maxlength="64", required=true) }}
+          {{ field(form.password, icon_name="lock", autocomplete="current-password", maxlength="256", required=true) }}
+          <button class="btn btn-primary btn-block btn-lg" type="submit">{{ icon("lock") }} Iniciar sesión</button>
+        </form>
+      {% endif %}
+
+      <p class="muted small login-note">
+        {{ icon("info", "icon icon-sm") }} Tras varios intentos fallidos la cuenta se bloquea temporalmente.
+      </p>
+    </div>
+  </section>
+</div>
+{% endblock %}

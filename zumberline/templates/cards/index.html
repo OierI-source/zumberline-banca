@@ -1,0 +1,61 @@
+{# =========================================================================
+   templates/cards/index.html — CARTERA DE TARJETAS
+   ========================================================================= #}
+{% extends "base.html" %}
+{% from "macros/ui.html" import icon, badge, progress, empty, bank_card %}
+{% block title %}Tarjetas{% endblock %}
+{% block page_title %}Tarjetas{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">Cartera corporativa</p>
+    <h1>Tarjetas de la empresa</h1>
+    <p>Tarjeta principal y tarjetas virtuales permanentes o de un solo uso.</p>
+  </div>
+  {% if can_create %}
+    <a class="btn btn-primary" href="{{ url_for('cards.create') }}">{{ icon("plus") }} Nueva tarjeta virtual</a>
+  {% endif %}
+</div>
+
+{% if portfolio.primary %}
+<section class="grid grid-2" aria-label="Tarjeta principal">
+  {% for card in portfolio.primary %}
+    <a class="card-tile card-showcase" href="{{ url_for('cards.detail', card_id=card.id) }}">{{ bank_card(card) }}</a>
+    <article class="panel panel-body stack">
+      <div class="spread"><h2>Tarjeta principal</h2>{{ badge(card.status|card_status_label, card.status|tone) }}</div>
+      <dl class="details">
+        <dt>Límite de crédito</dt><dd>{{ card.credit_limit|eur }}</dd>
+        <dt>Disponible</dt><dd>{{ card.available_limit|eur }}</dd>
+        <dt>Consumido</dt><dd>{{ card.used_amount|eur }}</dd>
+        <dt>Último uso</dt><dd>{{ card.last_used_at|fecha }}</dd>
+      </dl>
+      <div class="usage">
+        <div class="usage-row"><span>Uso del límite</span><span>{{ card.usage_percent }} %</span></div>
+        {{ progress(card.usage_percent) }}
+      </div>
+    </article>
+  {% endfor %}
+</section>
+{% endif %}
+
+<section class="panel" aria-label="Tarjetas virtuales">
+  <div class="panel-head">
+    <div><h2>Tarjetas virtuales</h2><p>{{ portfolio.active_virtual_count }} activas de {{ portfolio.virtual|length }}</p></div>
+  </div>
+  {% if portfolio.virtual %}
+    <div class="panel-body grid grid-3">
+      {% for card in portfolio.virtual %}
+        <a class="card-tile" href="{{ url_for('cards.detail', card_id=card.id) }}">
+          {{ bank_card(card) }}
+          <div class="card-tile-info">
+            <span class="muted small">{{ card.merchant_restriction or (card.allowed_mcc|mcc_label if card.allowed_mcc else "Sin restricciones") }}</span>
+            {{ badge(card.status|card_status_label, card.status|tone) }}
+          </div>
+        </a>
+      {% endfor %}
+    </div>
+  {% else %}
+    {{ empty("Aún no hay tarjetas virtuales", "Crea tarjetas de un solo uso para compras puntuales o permanentes para proveedores habituales.", "card") }}
+  {% endif %}
+</section>
+{% endblock %}

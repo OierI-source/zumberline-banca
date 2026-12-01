@@ -1,0 +1,109 @@
+# =============================================================================
+#  deploy/ldap/01-estructura.ldif — DIRECTORIO CORPORATIVO DE ZUMBERLINE
+#  Base: dc=zumberline,dc=local
+#
+#  * Las contraseñas NO están en este fichero. La cuenta de servicio se crea
+#    con un hash inválido ({SSHA}SIN-ASIGNAR) = bloqueada hasta que el
+#    administrador le asigne una con ldappasswd (ver docs/DESPLIEGUE.md).
+#  * Los grupos zl-* son los que GROUP_ROLE_MAP traduce a roles de la app.
+#    El mismo directorio lo usa Keycloak (User Federation) para el SSO y
+#    la aplicación de Calidad -> identidad corporativa COMÚN.
+# =============================================================================
+
+dn: ou=usuarios,dc=zumberline,dc=local
+objectClass: organizationalUnit
+ou: usuarios
+
+dn: ou=grupos,dc=zumberline,dc=local
+objectClass: organizationalUnit
+ou: grupos
+
+dn: ou=servicios,dc=zumberline,dc=local
+objectClass: organizationalUnit
+ou: servicios
+
+# ---- Cuenta de servicio de SOLO LECTURA para la app financiera ----
+dn: cn=svc-finanzas,ou=servicios,dc=zumberline,dc=local
+objectClass: organizationalRole
+objectClass: simpleSecurityObject
+cn: svc-finanzas
+description: Cuenta de servicio (solo lectura) de Zumberline Finanzas
+userPassword: {SSHA}SIN-ASIGNAR
+
+# ---- Usuarios ----
+dn: uid=ana.admin,ou=usuarios,dc=zumberline,dc=local
+objectClass: inetOrgPerson
+uid: ana.admin
+cn: Ana Etxeberria
+sn: Etxeberria
+mail: ana.admin@zumberline.local
+
+dn: uid=bruno.operador,ou=usuarios,dc=zumberline,dc=local
+objectClass: inetOrgPerson
+uid: bruno.operador
+cn: Bruno Garai
+sn: Garai
+mail: bruno.operador@zumberline.local
+
+dn: uid=carla.riesgos,ou=usuarios,dc=zumberline,dc=local
+objectClass: inetOrgPerson
+uid: carla.riesgos
+cn: Carla Urrutia
+sn: Urrutia
+mail: carla.riesgos@zumberline.local
+
+dn: uid=david.consulta,ou=usuarios,dc=zumberline,dc=local
+objectClass: inetOrgPerson
+uid: david.consulta
+cn: David Arana
+sn: Arana
+mail: david.consulta@zumberline.local
+
+dn: uid=eva.auditora,ou=usuarios,dc=zumberline,dc=local
+objectClass: inetOrgPerson
+uid: eva.auditora
+cn: Eva Lasa
+sn: Lasa
+mail: eva.auditora@zumberline.local
+
+# Identidad VÁLIDA pero sin grupo de la app financiera (demuestra que
+# "tener identidad no implica acceso"). Podría tener acceso a Calidad.
+dn: uid=intruso,ou=usuarios,dc=zumberline,dc=local
+objectClass: inetOrgPerson
+uid: intruso
+cn: Iker Sin Permisos
+sn: Permisos
+mail: intruso@zumberline.local
+
+# ---- Grupos -> roles de la aplicación ----
+dn: cn=zl-administradores,ou=grupos,dc=zumberline,dc=local
+objectClass: groupOfNames
+cn: zl-administradores
+member: uid=ana.admin,ou=usuarios,dc=zumberline,dc=local
+
+dn: cn=zl-operadores,ou=grupos,dc=zumberline,dc=local
+objectClass: groupOfNames
+cn: zl-operadores
+member: uid=bruno.operador,ou=usuarios,dc=zumberline,dc=local
+
+dn: cn=zl-riesgos,ou=grupos,dc=zumberline,dc=local
+objectClass: groupOfNames
+cn: zl-riesgos
+member: uid=carla.riesgos,ou=usuarios,dc=zumberline,dc=local
+
+dn: cn=zl-consulta,ou=grupos,dc=zumberline,dc=local
+objectClass: groupOfNames
+cn: zl-consulta
+member: uid=david.consulta,ou=usuarios,dc=zumberline,dc=local
+
+dn: cn=zl-auditores,ou=grupos,dc=zumberline,dc=local
+objectClass: groupOfNames
+cn: zl-auditores
+member: uid=eva.auditora,ou=usuarios,dc=zumberline,dc=local
+
+# Grupo de la aplicación de CALIDAD (el intruso solo tiene acceso a esa app)
+dn: cn=calidad-usuarios,ou=grupos,dc=zumberline,dc=local
+objectClass: groupOfNames
+cn: calidad-usuarios
+member: uid=intruso,ou=usuarios,dc=zumberline,dc=local
+member: uid=ana.admin,ou=usuarios,dc=zumberline,dc=local

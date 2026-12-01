@@ -1,0 +1,23 @@
+[project]
+name = "zumberline-finanzas"
+version = "1.0.0"
+description = "Aplicación de gestión financiera de Zumberline integrada con MKD Fintech (Reto 3)"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+filterwarnings = [
+    "ignore::DeprecationWarning:ldap3.*",
+]
+
+[tool.coverage.run]
+source = ["zumberline"]
+omit = ["zumberline/crypto/keys.py"]
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = true
+
+[tool.bandit]
+exclude_dirs = ["tests", ".venv"]
