@@ -100,14 +100,19 @@ chmod 755 /usr/local/sbin/zumberline-deploy
 systemctl daemon-reload
 systemctl enable -q zumberline
 
-paso "Sitio de Apache (finanzas.zumberline.local)"
-install -m 644 "$SRC/apache-finanzas.conf" /etc/apache2/sites-available/zumberline-finanzas.conf
+paso "Sitio de Apache (banca.zumberline.local)"
+install -m 644 "$SRC/apache-banca.conf" /etc/apache2/sites-available/zumberline-banca.conf
+# Nombre antiguo del sitio (finanzas) -> se retira si existe
+if [ -e /etc/apache2/sites-available/zumberline-finanzas.conf ]; then
+  a2dissite -q zumberline-finanzas >/dev/null 2>&1 || true
+  rm -f /etc/apache2/sites-available/zumberline-finanzas.conf
+fi
 if [ -f /etc/ssl/zumberline/vm73.crt ] && [ -f /etc/ssl/zumberline/vm73.key ]; then
-  a2ensite -q zumberline-finanzas >/dev/null
+  a2ensite -q zumberline-banca >/dev/null
   apache2ctl configtest && systemctl reload apache2
 else
   aviso "Faltan /etc/ssl/zumberline/vm73.crt y vm73.key: el sitio NO se activa todavía."
-  aviso "Cópialos (ver docs/DESPLIEGUE.md, paso Certificados) y ejecuta: a2ensite zumberline-finanzas && systemctl reload apache2"
+  aviso "Cópialos (ver docs/DESPLIEGUE.md, paso Certificados) y ejecuta: a2ensite zumberline-banca && systemctl reload apache2"
 fi
 
 paso "Arranque"

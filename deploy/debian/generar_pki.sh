@@ -4,7 +4,7 @@
 #
 #  Ejecutar UNA vez (p. ej. en la .74, como root). Genera fuera del repo:
 #     ca.crt / ca.key      CA propia (ca.key no sale de esa máquina)
-#     vm73.crt / vm73.key  10.11.0.73: finanzas.zumberline.local, calidad.zumberline.local
+#     vm73.crt / vm73.key  10.11.0.73: banca.zumberline.local, calidad.zumberline.local
 #     vm74.crt / vm74.key  10.11.0.74: sso.zumberline.local, ldap.zumberline.local
 #
 #  Uso:  bash generar_pki.sh [directorio]     (por defecto /root/pki-zumberline)
@@ -29,7 +29,7 @@ emitir() {  # emitir <nombre> <CN> <SAN>
   rm -f "$1.csr" "$1.ext"
 }
 
-emitir vm73 finanzas.zumberline.local "DNS:finanzas.zumberline.local,DNS:calidad.zumberline.local,IP:10.11.0.73"
+emitir vm73 banca.zumberline.local "DNS:banca.zumberline.local,DNS:calidad.zumberline.local,IP:10.11.0.73"
 emitir vm74 sso.zumberline.local      "DNS:sso.zumberline.local,DNS:ldap.zumberline.local,IP:10.11.0.74"
 
 chmod 644 ca.crt vm73.crt vm74.crt

@@ -6,7 +6,7 @@ Guía para configurar, desplegar y actualizar la app bancaria. No contiene ning�
 
 | VM | IP | Servicios | Nombres |
 |---|---|---|---|
-| VM1 | 10.11.0.73 | WordPress (QualityHub) + **app bancaria** (waitress detrás de Apache) | `finanzas.zumberline.local`, `calidad.zumberline.local` |
+| VM1 | 10.11.0.73 | WordPress (QualityHub) + **app bancaria** (waitress detrás de Apache) | `banca.zumberline.local`, `calidad.zumberline.local` |
 | VM2 | 10.11.0.74 | **Keycloak** (IdP) + **OpenLDAP** (directorio) | `sso.zumberline.local`, `ldap.zumberline.local` |
 
 ```
@@ -85,12 +85,12 @@ Los certificados se validan por nombre, así que se usan nombres y no IPs. Sin D
 
 ```
 # .73  -> /etc/hosts
-10.11.0.73  finanzas.zumberline.local calidad.zumberline.local
+10.11.0.73  banca.zumberline.local calidad.zumberline.local
 10.11.0.74  sso.zumberline.local ldap.zumberline.local
 
 # .74  -> /etc/hosts
 10.11.0.74  sso.zumberline.local ldap.zumberline.local
-10.11.0.73  finanzas.zumberline.local calidad.zumberline.local
+10.11.0.73  banca.zumberline.local calidad.zumberline.local
 
 # PCs Windows -> C:\Windows\System32\drivers\etc\hosts (las dos líneas)
 ```
@@ -205,21 +205,21 @@ Pestaña *Mappers → Add mapper → group-ldap-mapper*:
 
 Después: *Action → Sync all users* y, en el mapper, *Sync LDAP groups to Keycloak*. En *Groups* deben aparecer los `zl-*`.
 
-### 6.3 Cliente `zumberline-finanzas` (app bancaria)
+### 6.3 Cliente `zumberline-banca` (app bancaria)
 
 *Clients → Create client*:
 
 | Campo | Valor |
 |---|---|
-| Client ID | `zumberline-finanzas` |
+| Client ID | `zumberline-banca` |
 | Client authentication | ON (confidencial) |
 | Standard flow | ON — Direct access grants: **OFF** |
-| Valid redirect URIs | `https://finanzas.zumberline.local/sso/callback` |
-| Valid post logout redirect URIs | `https://finanzas.zumberline.local/login` |
-| Web origins | `https://finanzas.zumberline.local` |
+| Valid redirect URIs | `https://banca.zumberline.local/sso/callback` |
+| Valid post logout redirect URIs | `https://banca.zumberline.local/login` |
+| Web origins | `https://banca.zumberline.local` |
 | Advanced → PKCE Method | **S256** |
 
-* En *Client scopes → zumberline-finanzas-dedicated → Add mapper → By configuration → Group Membership*: nombre y claim `groups`, **Full group path OFF**, añadir al ID token, al access token y a userinfo.
+* En *Client scopes → zumberline-banca-dedicated → Add mapper → By configuration → Group Membership*: nombre y claim `groups`, **Full group path OFF**, añadir al ID token, al access token y a userinfo.
 * *Credentials* → copiar el *Client secret* a `OIDC_CLIENT_SECRET` en la .73.
 
 Para WordPress se crea **otro cliente** (por ejemplo `qualityhub`) con su propia redirect URI.
@@ -264,7 +264,7 @@ bash /opt/zumberline/app/deploy/debian/instalar.sh
 
 ```bash
 nano /etc/zumberline/zumberline.env    # MKD_CLIENT_ID, MKD_CLIENT_SECRET, OIDC_CLIENT_SECRET (y :8443 en OIDC_ISSUER si aplica)
-a2ensite zumberline-finanzas && systemctl reload apache2   # si instalar.sh no lo activó por faltar el certificado
+a2ensite zumberline-banca && systemctl reload apache2   # si instalar.sh no lo activó por faltar el certificado
 systemctl restart zumberline
 systemctl status zumberline
 journalctl -u zumberline -f        # logs en directo
@@ -291,7 +291,7 @@ El script descarga, instala dependencias, reinicia y comprueba `/salud`. **Si la
 
 * **No editéis código en el servidor**: el despliegue descarta cambios locales. Todo pasa por git.
 * Si cambia la plantilla `zumberline.env.example` (variable nueva), hay que añadir esa variable a mano en `/etc/zumberline/zumberline.env`.
-* Si cambian `zumberline.service` o `apache-finanzas.conf`, se vuelve a ejecutar `instalar.sh`.
+* Si cambian `zumberline.service` o `apache-banca.conf`, se vuelve a ejecutar `instalar.sh`.
 
 ---
 
@@ -313,9 +313,9 @@ Ningún secreto está en git, en el navegador ni en los logs.
 
 ```bash
 # HTTPS y certificado de la app y de Keycloak (sin -k: la validación debe pasar)
-curl -sv https://finanzas.zumberline.local/salud 2>&1 | grep -E "SSL connection|subject|issuer|HTTP/"
+curl -sv https://banca.zumberline.local/salud 2>&1 | grep -E "SSL connection|subject|issuer|HTTP/"
 curl -s https://sso.zumberline.local:8443/realms/zumberline/.well-known/openid-configuration | head -c 300
-openssl s_client -connect finanzas.zumberline.local:443 -tls1_1 </dev/null   # debe FALLAR (TLS < 1.2)
+openssl s_client -connect banca.zumberline.local:443 -tls1_1 </dev/null   # debe FALLAR (TLS < 1.2)
 # La app no es accesible directamente desde fuera
 ss -ltnp | grep 8000          # 127.0.0.1:8000
 # Secretos fuera de git y de los logs
@@ -329,7 +329,7 @@ journalctl -u zumberline | grep -i "secret" || echo "OK: sin secretos en logs"
 |---|---|
 | `ConfigError` en `journalctl` | Falta una variable en `zumberline.env` (el mensaje dice cuál) |
 | `SSLError ... certificate verify failed` hacia Keycloak | La CA no está en la .73 (`update-ca-certificates`) o el nombre no coincide con el certificado |
-| Keycloak: `Invalid parameter: redirect_uri` | La redirect URI del cliente no es exactamente `https://finanzas.zumberline.local/sso/callback` |
+| Keycloak: `Invalid parameter: redirect_uri` | La redirect URI del cliente no es exactamente `https://banca.zumberline.local/sso/callback` |
 | Login correcto pero "acceso denegado" | El usuario no está en ningún grupo `zl-*`, o falta el mapper `groups` (Full group path debe estar OFF) |
 | `issuer mismatch` | `OIDC_ISSUER` no coincide con el `hostname` de Keycloak (ojo con `:8443`) |
 | Keycloak no conecta con LDAP | Falta `truststore-paths` o la URL no usa el nombre del certificado (`ldap.zumberline.local`) |
