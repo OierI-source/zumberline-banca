@@ -1,0 +1,121 @@
+# =============================================================================
+#  deploy/ldap/02-zumberline-com.ldif — DIRECTORIO DEL RETO (base dc=zumberline,dc=com)
+#
+#  * Sin contraseñas: se asignan con ldappasswd tras cargar el fichero.
+#  * Grupos de CALIDAD: nombres que usa el plugin qualityhub-core de WordPress
+#    (admin_tecnico, responsable_calidad, responsable, usuario).
+#  * Grupos de BANCA: banca_gestion / banca_consulta -> roles "gestion" y
+#    "consulta" del cliente zumberline-banca en Keycloak.
+#  * admin_tecnico NO tiene acceso a datos bancarios (requisito del reto).
+#  * svc-keycloak: cuenta de servicio de SOLO LECTURA para la federación.
+#
+#  Reparto: oier=admin_tecnico | unai=banca_gestion+usuario (prueba SSO)
+#           iratxe=banca_gestion | iker=banca_consulta | ricardo=banca_consulta+responsable
+#           aimar=responsable_calidad | edu=usuario
+# =============================================================================
+
+dn: ou=servicios,dc=zumberline,dc=com
+objectClass: organizationalUnit
+ou: servicios
+
+dn: cn=svc-keycloak,ou=servicios,dc=zumberline,dc=com
+objectClass: organizationalRole
+objectClass: simpleSecurityObject
+cn: svc-keycloak
+description: Cuenta de servicio de Keycloak (solo lectura)
+userPassword: {SSHA}SIN-ASIGNAR
+
+dn: uid=aimar,ou=usuarios,dc=zumberline,dc=com
+objectClass: inetOrgPerson
+uid: aimar
+cn: Aimar
+givenName: Aimar
+sn: Aimar
+mail: aimar@zumberline.com
+
+dn: uid=iker,ou=usuarios,dc=zumberline,dc=com
+objectClass: inetOrgPerson
+uid: iker
+cn: Iker
+givenName: Iker
+sn: Iker
+mail: iker@zumberline.com
+
+dn: uid=unai,ou=usuarios,dc=zumberline,dc=com
+objectClass: inetOrgPerson
+uid: unai
+cn: Unai
+givenName: Unai
+sn: Unai
+mail: unai@zumberline.com
+
+dn: uid=oier,ou=usuarios,dc=zumberline,dc=com
+objectClass: inetOrgPerson
+uid: oier
+cn: Oier
+givenName: Oier
+sn: Oier
+mail: oier@zumberline.com
+
+dn: uid=iratxe,ou=usuarios,dc=zumberline,dc=com
+objectClass: inetOrgPerson
+uid: iratxe
+cn: Iratxe
+givenName: Iratxe
+sn: Iratxe
+mail: iratxe@zumberline.com
+
+dn: uid=edu,ou=usuarios,dc=zumberline,dc=com
+objectClass: inetOrgPerson
+uid: edu
+cn: Edu
+givenName: Edu
+sn: Edu
+mail: edu@zumberline.com
+
+dn: uid=ricardo,ou=usuarios,dc=zumberline,dc=com
+objectClass: inetOrgPerson
+uid: ricardo
+cn: Ricardo
+givenName: Ricardo
+sn: Ricardo
+mail: ricardo@zumberline.com
+
+dn: cn=admin_tecnico,ou=grupos,dc=zumberline,dc=com
+objectClass: groupOfNames
+cn: admin_tecnico
+description: Administracion tecnica (sin acceso a datos bancarios)
+member: uid=oier,ou=usuarios,dc=zumberline,dc=com
+
+dn: cn=responsable_calidad,ou=grupos,dc=zumberline,dc=com
+objectClass: groupOfNames
+cn: responsable_calidad
+description: Calidad - responsable de calidad
+member: uid=aimar,ou=usuarios,dc=zumberline,dc=com
+
+dn: cn=responsable,ou=grupos,dc=zumberline,dc=com
+objectClass: groupOfNames
+cn: responsable
+description: Calidad - responsable
+member: uid=ricardo,ou=usuarios,dc=zumberline,dc=com
+
+dn: cn=usuario,ou=grupos,dc=zumberline,dc=com
+objectClass: groupOfNames
+cn: usuario
+description: Calidad - usuario
+member: uid=unai,ou=usuarios,dc=zumberline,dc=com
+member: uid=edu,ou=usuarios,dc=zumberline,dc=com
+
+dn: cn=banca_gestion,ou=grupos,dc=zumberline,dc=com
+objectClass: groupOfNames
+cn: banca_gestion
+description: Banca - perfil de gestion
+member: uid=unai,ou=usuarios,dc=zumberline,dc=com
+member: uid=iratxe,ou=usuarios,dc=zumberline,dc=com
+
+dn: cn=banca_consulta,ou=grupos,dc=zumberline,dc=com
+objectClass: groupOfNames
+cn: banca_consulta
+description: Banca - perfil de consulta
+member: uid=iker,ou=usuarios,dc=zumberline,dc=com
+member: uid=ricardo,ou=usuarios,dc=zumberline,dc=com
