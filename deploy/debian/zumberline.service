@@ -14,7 +14,11 @@ Group=zumberline
 WorkingDirectory=/opt/zumberline/app
 EnvironmentFile=/etc/zumberline/zumberline.env
 Environment=PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
-ExecStart=/opt/zumberline/venv/bin/waitress-serve --host=127.0.0.1 --port=8000 --ident= --threads=8 wsgi:app
+# Apache (127.0.0.1) es el único proxy de confianza: waitress acepta sus cabeceras
+# X-Forwarded-* (esquema https, host e IP real del cliente) y descarta las de cualquier otro.
+ExecStart=/opt/zumberline/venv/bin/waitress-serve --host=127.0.0.1 --port=8000 --ident= --threads=8 \
+  --trusted-proxy=127.0.0.1 --trusted-proxy-count=1 \
+  "--trusted-proxy-headers=x-forwarded-for x-forwarded-host x-forwarded-proto" wsgi:app
 Restart=on-failure
 RestartSec=3
 
