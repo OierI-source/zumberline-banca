@@ -39,7 +39,7 @@ aplicar() {
 
 responde() {  # responde <puerto>
   for _ in $(seq 1 20); do
-    curl -fsS -o /dev/null "http://127.0.0.1:$1/salud" && return 0
+    curl -fsS -o /dev/null "http://127.0.0.1:$1/salud" 2>/dev/null && return 0
     sleep 1
   done
   return 1
