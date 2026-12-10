@@ -129,4 +129,35 @@ else
   systemctl --no-pager --lines=5 status zumberline || true
 fi
 
+paso "Portal corporativo (portal.zumberline.local)"
+PORTAL_ENV=$ETC/portal.env
+if [ ! -f "$PORTAL_ENV" ]; then
+  install -o root -g zumberline -m 640 "$SRC/portal.env.example" "$PORTAL_ENV"
+  echo "Creado $PORTAL_ENV a partir de la plantilla."
+fi
+if grep -q "^PORTAL_SECRET_KEY=$" "$PORTAL_ENV"; then
+  clave=$("$VENV/bin/python" -c "import secrets; print(secrets.token_urlsafe(48))")
+  sed -i "s|^PORTAL_SECRET_KEY=$|PORTAL_SECRET_KEY=${clave}|" "$PORTAL_ENV"
+  echo "  PORTAL_SECRET_KEY generado"
+fi
+chown root:zumberline "$PORTAL_ENV"; chmod 640 "$PORTAL_ENV"
+install -m 644 "$SRC/portal.service" /etc/systemd/system/zumberline-portal.service
+install -m 644 "$SRC/apache-portal.conf" /etc/apache2/sites-available/zumberline-portal.conf
+systemctl daemon-reload
+if openssl x509 -in /etc/ssl/zumberline/vm73.crt -noout -ext subjectAltName 2>/dev/null | grep -q portal.zumberline.local; then
+  a2ensite -q zumberline-portal >/dev/null
+  apache2ctl configtest && systemctl reload apache2
+else
+  aviso "El certificado vm73 no incluye portal.zumberline.local: regénéralo (generar_pki.sh) y vuelve a ejecutar instalar.sh."
+fi
+if grep -q "^OIDC_CLIENT_SECRET=$" "$PORTAL_ENV"; then
+  aviso "Falta OIDC_CLIENT_SECRET (cliente zumberline-portal) en $PORTAL_ENV"
+  aviso "Cuando lo tengas:  nano $PORTAL_ENV  &&  systemctl restart zumberline-portal"
+else
+  systemctl enable -q zumberline-portal     # solo se activa cuando ya está configurado
+  systemctl restart zumberline-portal
+  sleep 2
+  systemctl --no-pager --lines=3 status zumberline-portal || true
+fi
+
 paso "Hecho. Para actualizar en el futuro:  zumberline-deploy"

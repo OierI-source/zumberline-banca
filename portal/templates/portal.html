@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Aplicaciones{% endblock %}
+{% block topbar %}
+  <div class="who">
+    <span class="avatar" aria-hidden="true">{{ user.name[:1] | upper }}</span>
+    <span class="who-text"><strong>{{ user.name }}</strong><small>{{ user.username }}</small></span>
+    <form method="post" action="{{ url_for('logout') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-ghost" type="submit">Cerrar sesión</button>
+    </form>
+  </div>
+{% endblock %}
+{% block content %}
+  <p class="eyebrow">Hola, {{ user.name }}</p>
+  <h1>¿A qué aplicación quieres entrar?</h1>
+  <p class="lead">Ya has iniciado sesión: no tendrás que volver a escribir tu contraseña.</p>
+
+  <section class="tiles" aria-label="Aplicaciones corporativas">
+    {% for tile in tiles %}
+      {% if tile.allowed %}
+        <a class="tile tile-{{ tile.key }}" href="{{ tile.url }}">
+          <span class="tile-icon" aria-hidden="true">{{ "€" if tile.key == "banca" else "✓" }}</span>
+          <span class="tile-name">{{ tile.name }}</span>
+          <span class="tile-desc">{{ tile.description }}</span>
+          <span class="tile-go">Entrar →</span>
+        </a>
+      {% else %}
+        <div class="tile tile-disabled" aria-disabled="true" title="No tienes acceso a esta aplicación">
+          <span class="tile-icon" aria-hidden="true">{{ "€" if tile.key == "banca" else "✓" }}</span>
+          <span class="tile-name">{{ tile.name }}</span>
+          <span class="tile-desc">{{ tile.description }}</span>
+          <span class="tile-go">Sin acceso</span>
+        </div>
+      {% endif %}
+    {% endfor %}
+  </section>
+
+  {% if not tiles | selectattr("allowed") | list %}
+    <p class="notice">Tu usuario no tiene acceso a ninguna aplicación. Si crees que es un error, contacta con el administrador.</p>
+  {% endif %}
+{% endblock %}

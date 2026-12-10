@@ -32,6 +32,7 @@ import uuid
 from datetime import timedelta
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 from dotenv import load_dotenv
 from flask import Flask, Response, g, request
@@ -213,7 +214,11 @@ def create_app(settings: Settings | None = None, *, mkd_client: MKDFintechClient
     app.extensions[CONTAINER_KEY] = _build_container(app, settings, mkd_client, ldap_connection_factory)
 
     _register_request_hooks(app)
-    register_security_headers(app, enable_hsts=settings.is_production)
+    sso_origins: tuple[str, ...] = ()
+    if AUTH_PROVIDER_OIDC in settings.auth_providers and settings.oidc_issuer:
+        issuer = urlsplit(settings.oidc_issuer)
+        sso_origins = (f"{issuer.scheme}://{issuer.netloc}",)
+    register_security_headers(app, enable_hsts=settings.is_production, form_action_origins=sso_origins)
     register_template_filters(app)
     _register_blueprints(app)
     return app

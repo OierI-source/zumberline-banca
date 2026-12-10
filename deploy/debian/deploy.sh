@@ -26,18 +26,29 @@ export PATH=/usr/local/bin:$PATH
 [ "$(id -u)" -eq 0 ] || { echo "Ejecuta como root."; exit 1; }
 cd "$APP_DIR"
 
+# Servicios que se actualizan juntos (comparten código y entorno Python).
+# El portal solo se reinicia/comprueba si está activado.
+SERVICIOS="zumberline"
+systemctl is-enabled -q zumberline-portal 2>/dev/null && SERVICIOS="$SERVICIOS zumberline-portal"
+
 aplicar() {
   git checkout -q -f --detach "$1"
   uv pip install -q --python "$VENV/bin/python" -r requirements.txt
-  systemctl restart zumberline
+  systemctl restart $SERVICIOS
 }
 
-sano() {
+responde() {  # responde <puerto>
   for _ in $(seq 1 20); do
-    curl -fsS -o /dev/null http://127.0.0.1:8000/salud && return 0
+    curl -fsS -o /dev/null "http://127.0.0.1:$1/salud" && return 0
     sleep 1
   done
   return 1
+}
+
+sano() {
+  responde 8000 || return 1
+  case " $SERVICIOS " in *" zumberline-portal "*) responde 8010 || return 1 ;; esac
+  return 0
 }
 
 ANTERIOR=$(git rev-parse HEAD)
@@ -50,11 +61,11 @@ echo "Desplegando:    $(git log -1 --format='%h %s' "$NUEVA")"
 aplicar "$NUEVA"
 
 if sano; then
-  echo "OK: la app responde en /salud."
+  echo "OK: responden en /salud: $SERVICIOS"
   echo "$(date -Is) OK $ANTERIOR -> $NUEVA ($OBJETIVO)" >> "$LOG"
 else
   echo "ERROR: la app no arranca. Volviendo a $(git rev-parse --short "$ANTERIOR")..."
-  journalctl -u zumberline -n 25 --no-pager || true
+  for sv in $SERVICIOS; do journalctl -u "$sv" -n 15 --no-pager || true; done
   aplicar "$ANTERIOR"
   sano && echo "Restaurada la versión anterior." || echo "La versión anterior tampoco responde: revisa journalctl -u zumberline"
   echo "$(date -Is) FALLO $ANTERIOR -> $NUEVA ($OBJETIVO), restaurado" >> "$LOG"

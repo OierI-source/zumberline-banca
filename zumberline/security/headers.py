@@ -50,11 +50,27 @@ PERMISSIONS_POLICY = "camera=(), microphone=(), geolocation=(), payment=(), usb=
 HSTS_VALUE = "max-age=31536000; includeSubDomains"
 
 
-def register_security_headers(app: Flask, *, enable_hsts: bool) -> None:
+def build_csp(form_action_origins: tuple[str, ...] = ()) -> str:
+    """CSP con orígenes extra en form-action.
+
+    El cierre de sesión es un formulario POST que redirige al end_session_endpoint
+    de Keycloak; los navegadores aplican form-action también a esa redirección,
+    así que el origen de Keycloak tiene que estar permitido.
+    """
+    if not form_action_origins:
+        return CONTENT_SECURITY_POLICY
+    extra = " ".join(form_action_origins)
+    return CONTENT_SECURITY_POLICY.replace("form-action 'self'", f"form-action 'self' {extra}")
+
+
+def register_security_headers(app: Flask, *, enable_hsts: bool,
+                              form_action_origins: tuple[str, ...] = ()) -> None:
+    csp = build_csp(form_action_origins)
+
     @app.after_request
     def _apply_headers(response: Response) -> Response:
         headers = response.headers
-        headers["Content-Security-Policy"] = CONTENT_SECURITY_POLICY
+        headers["Content-Security-Policy"] = csp
         headers["X-Frame-Options"] = "DENY"
         headers["X-Content-Type-Options"] = "nosniff"
         headers["Referrer-Policy"] = "same-origin"

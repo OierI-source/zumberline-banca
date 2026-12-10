@@ -26,9 +26,9 @@ jobs:
       - name: Instalar dependencias
         run: pip install -r requirements-dev.txt
       - name: Pruebas y cobertura
-        run: pytest --cov=zumberline --cov-report=term-missing --cov-fail-under=80
+        run: pytest --cov=zumberline --cov=portal --cov-report=term-missing --cov-fail-under=80
       - name: Análisis estático de seguridad (bandit)
-        run: bandit -r zumberline -q
+        run: bandit -r zumberline portal -q
       - name: Auditoría de dependencias (pip-audit)
         run: pip-audit -r requirements.txt
 

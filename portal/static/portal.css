@@ -1,0 +1,41 @@
+/* Portal Zumberline — misma paleta que la app bancaria. Sin estilos en línea (CSP). */
+:root {
+  --gradient: linear-gradient(135deg, #d63a6e 0%, #e8484a 52%, #f2994a 100%);
+  --bg: #f4f5fa; --surface: #fff; --text: #13152b; --muted: #686c85; --border: #e5e7ef;
+  --shadow: 0 8px 24px rgba(19, 21, 43, .08); --radius: 18px;
+  --font: "Inter", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0a0c1b; --surface: #13162b; --text: #eceef8; --muted: #9a9eba; --border: #262a46; --shadow: 0 8px 24px rgba(0,0,0,.35); }
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); color: var(--text); font: 16px/1.5 var(--font); }
+a { color: inherit; }
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 2rem; border-bottom: 1px solid var(--border); background: var(--surface); }
+.brand { display: flex; align-items: center; gap: .75rem; text-decoration: none; }
+.brand strong { display: block; letter-spacing: .2em; }
+.brand small, .who small { display: block; color: var(--muted); font-size: .8rem; }
+.who { display: flex; align-items: center; gap: .75rem; }
+.who form { margin: 0; }
+.avatar { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--gradient); color: #fff; font-weight: 700; }
+.main { flex: 1; width: 100%; max-width: 980px; margin: 0 auto; padding: 3rem 2rem; }
+.eyebrow { margin: 0; color: var(--muted); text-transform: uppercase; letter-spacing: .15em; font-size: .8rem; font-weight: 600; }
+h1 { margin: .25rem 0 .5rem; font-size: 2rem; }
+.lead { margin: 0 0 2rem; color: var(--muted); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; }
+.tile { display: flex; flex-direction: column; gap: .5rem; padding: 2rem; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); box-shadow: var(--shadow); text-decoration: none; transition: transform .15s ease, box-shadow .15s ease; }
+a.tile:hover, a.tile:focus-visible { transform: translateY(-3px); box-shadow: 0 16px 40px rgba(232, 72, 74, .25); outline: none; border-color: #e8484a; }
+.tile-icon { width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; font-size: 1.6rem; font-weight: 700; color: #fff; background: var(--gradient); }
+.tile-name { font-size: 1.3rem; font-weight: 700; }
+.tile-desc { color: var(--muted); flex: 1; }
+.tile-go { font-weight: 600; color: #e8484a; }
+.tile-disabled { cursor: not-allowed; filter: grayscale(1); opacity: .45; box-shadow: none; }
+.tile-disabled .tile-icon { background: #8a8da3; }
+.tile-disabled .tile-go { color: var(--muted); }
+.notice { margin-top: 2rem; padding: 1rem 1.25rem; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); }
+.btn { display: inline-block; padding: .65rem 1.2rem; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+.btn-primary { background: var(--gradient); border-color: transparent; color: #fff; }
+.btn-ghost:hover { border-color: #e8484a; }
+.card-center { max-width: 520px; margin: 4rem auto; padding: 2.5rem; text-align: center; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); box-shadow: var(--shadow); }
+.foot { padding: 1.5rem; text-align: center; color: var(--muted); font-size: .85rem; }
+@media (max-width: 600px) { .topbar { padding: 1rem; } .who-text { display: none; } .main { padding: 2rem 1rem; } }

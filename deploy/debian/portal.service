@@ -1,0 +1,37 @@
+# =============================================================================
+#  /etc/systemd/system/zumberline-portal.service — Portal corporativo (SSO)
+#  Escucha SOLO en 127.0.0.1:8010; el acceso externo es por Apache + HTTPS.
+# =============================================================================
+[Unit]
+Description=Zumberline - Portal corporativo (SSO)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=zumberline
+Group=zumberline
+WorkingDirectory=/opt/zumberline/app
+EnvironmentFile=/etc/zumberline/portal.env
+Environment=PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+ExecStart=/opt/zumberline/venv/bin/waitress-serve --host=127.0.0.1 --port=8010 --ident= --threads=4 \
+  --trusted-proxy=127.0.0.1 --trusted-proxy-count=1 \
+  "--trusted-proxy-headers=x-forwarded-for x-forwarded-host x-forwarded-proto" portal_wsgi:app
+Restart=on-failure
+RestartSec=3
+
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+CapabilityBoundingSet=
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,24 @@
+{# portal/templates/base.html — sin JavaScript ni estilos en línea (CSP estricta) #}
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="color-scheme" content="light dark">
+  <title>{% block title %}Portal{% endblock %} · Zumberline</title>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='logo-mark.png') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='portal.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('index') }}">
+      <img src="{{ url_for('static', filename='logo-mark.png') }}" alt="Logo de Zumberline" width="36" height="36">
+      <span><strong>ZUMBERLINE</strong><small>Portal corporativo</small></span>
+    </a>
+    {% block topbar %}{% endblock %}
+  </header>
+  <main class="main">{% block content %}{% endblock %}</main>
+  <footer class="foot">Acceso con identidad corporativa · Single Sign-On (Keycloak)</footer>
+</body>
+</html>

@@ -333,3 +333,34 @@ journalctl -u zumberline | grep -i "secret" || echo "OK: sin secretos en logs"
 | Login correcto pero "acceso denegado" | El usuario no está en ningún grupo `zl-*`, o falta el mapper `groups` (Full group path debe estar OFF) |
 | `issuer mismatch` | `OIDC_ISSUER` no coincide con el `hostname` de Keycloak (ojo con `:8443`) |
 | Keycloak no conecta con LDAP | Falta `truststore-paths` o la URL no usa el nombre del certificado (`ldap.zumberline.local`) |
+
+---
+
+## 12. Portal corporativo (`https://portal.zumberline.local`)
+
+Punto de entrada único. Pide iniciar sesión en Keycloak y muestra un botón por aplicación. Los botones de las aplicaciones a las que el usuario no tiene acceso salen **en gris** y no son enlaces. El portal **solo orienta**: cada aplicación vuelve a comprobar el acceso en su servidor.
+
+| Pieza | Valor |
+|---|---|
+| Código | `portal/` + `portal_wsgi.py` (mismo repositorio y entorno Python que la banca) |
+| Servicio | `zumberline-portal` → waitress en `127.0.0.1:8010` |
+| Configuración | `/etc/zumberline/portal.env` (plantilla `deploy/debian/portal.env.example`) |
+| Apache | `zumberline-portal.conf`, certificado `vm73` (incluye `portal.zumberline.local`) |
+| Cliente Keycloak | `zumberline-portal`: confidencial, Standard flow, PKCE S256, mapper `groups` |
+
+Acceso por botón (configurable en `portal.env`):
+
+| Botón | Destino | Grupos que dan acceso |
+|---|---|---|
+| App bancaria | `https://banca.zumberline.local/sso/login` | `banca_gestion`, `banca_consulta` |
+| Gestión de calidad | `https://10.11.0.73/wp-login.php` | `admin_tecnico`, `responsable_calidad`, `responsable`, `usuario` |
+
+Cliente en Keycloak (realm `zumberline` → *Clients → Create client*):
+
+* **Client ID:** `zumberline-portal`. **Client authentication:** ON. Solo **Standard flow**.
+* **Root URL:** `https://portal.zumberline.local`. **Valid redirect URIs:** `https://portal.zumberline.local/callback`.
+* **Valid post logout redirect URIs:** `https://portal.zumberline.local/adios`. **Web origins:** `https://portal.zumberline.local`.
+* *Advanced* → PKCE `S256`. *Client scopes → dedicated* → mapper **Group Membership** con claim `groups` y Full group path OFF.
+* *Credentials* → secreto en `OIDC_CLIENT_SECRET` de `/etc/zumberline/portal.env`.
+
+`zumberline-deploy` actualiza y comprueba los dos servicios a la vez.
