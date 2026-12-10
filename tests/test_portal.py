@@ -82,7 +82,7 @@ def test_admin_tecnico_ve_la_banca_en_gris(client, idp):
     login(client, idp, "admin_tecnico")
     html = client.get("/").get_data(as_text=True)
     assert "banca.zumberline.local" not in html          # la banca no es un enlace
-    assert html.count("tile-disabled") == 1
+    assert html.count("tile-disabled") == 1 and "tile-login" not in html
     assert 'href="https://10.11.0.73/wp-login.php"' in html
 
 
@@ -105,6 +105,29 @@ def test_logout_cierra_portal_y_keycloak(client, idp):
     assert r.headers["Location"] == "https://sso.example.test/logout"
     assert idp.logout_calls[0][0] == "id-token-de-pruebas"
     assert client.get("/").status_code == 302                # ya no hay sesión
+
+
+def test_tras_cerrar_sesion_portal_en_gris_que_lleva_al_login(client, idp):
+    html = client.get("/adios").get_data(as_text=True)
+    assert html.count("tile-login") == 2                     # los dos botones en gris...
+    assert html.count('href="/login"') >= 3                  # ...que llevan a iniciar sesión (+ botón superior)
+    assert "banca.zumberline.local" not in html and "Has cerrado sesión" in html
+    login(client, idp, "usuario")
+    assert client.get("/adios").status_code == 302           # con sesión, /adios vuelve al portal
+
+
+def test_logout_en_https_con_csrf_y_referer(idp):
+    env = {**BASE_ENV, "APP_ENV": "production"}
+    app = create_portal_app(load_portal_settings(env), idp=idp)
+    c = app.test_client()
+    base = "https://portal.zumberline.local"
+    idp.next_user = user("usuario")
+    c.get("/callback", base_url=base)
+    html = c.get("/", base_url=base).get_data(as_text=True)
+    token = html.split('name="csrf_token" value="')[1].split('"')[0]
+    assert c.get("/", base_url=base).headers["Referrer-Policy"] == "same-origin"
+    r = c.post("/logout", base_url=base, data={"csrf_token": token}, headers={"Referer": base + "/"})
+    assert r.status_code == 302 and r.headers["Location"] == "https://sso.example.test/logout"
 
 
 def test_logout_exige_csrf(idp):

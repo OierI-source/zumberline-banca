@@ -1,9 +1,0 @@
-{% extends "base.html" %}
-{% block title %}Sesión cerrada{% endblock %}
-{% block content %}
-  <div class="card-center">
-    <h1>Has cerrado sesión</h1>
-    <p class="lead">Se ha cerrado tu sesión en el portal y en el sistema de identidad (Keycloak).</p>
-    <a class="btn btn-primary" href="{{ url_for('login') }}">Volver a iniciar sesión</a>
-  </div>
-{% endblock %}

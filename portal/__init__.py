@@ -47,24 +47,34 @@ def _origin(url: str) -> str:
     return f"{parts.scheme}://{parts.netloc}"
 
 
-def build_tiles(user: PortalUser, settings: PortalSettings) -> list[dict[str, Any]]:
-    """Un botón por aplicación; 'allowed' depende de los grupos del usuario."""
-    return [
-        {
-            "key": "banca",
-            "name": "App bancaria",
-            "description": "Tarjetas, movimientos y alertas de Zumberline en MKD Fintech.",
-            "url": settings.banca_url,
-            "allowed": bool(user.groups & settings.banca_groups),
-        },
-        {
-            "key": "calidad",
-            "name": "Gestión de calidad",
-            "description": "QualityHub: documentación y procesos de calidad (WordPress).",
-            "url": settings.calidad_url,
-            "allowed": bool(user.groups & settings.calidad_groups),
-        },
-    ]
+APPS: tuple[dict[str, str], ...] = (
+    {"key": "banca", "name": "App bancaria",
+     "description": "Tarjetas, movimientos y alertas de Zumberline en MKD Fintech."},
+    {"key": "calidad", "name": "Gestión de calidad",
+     "description": "QualityHub: documentación y procesos de calidad (WordPress)."},
+)
+
+
+def build_tiles(user: PortalUser | None, settings: PortalSettings) -> list[dict[str, Any]]:
+    """Un botón por aplicación con su estado:
+
+    * "allowed": usuario con algún grupo que da acceso -> enlace a la app.
+    * "denied":  usuario identificado SIN acceso -> gris, no es un enlace.
+    * "login":   nadie ha iniciado sesión -> gris, lleva a iniciar sesión.
+    """
+    targets = {
+        "banca": (settings.banca_url, settings.banca_groups),
+        "calidad": (settings.calidad_url, settings.calidad_groups),
+    }
+    tiles = []
+    for app_info in APPS:
+        url, groups = targets[app_info["key"]]
+        if user is None:
+            state = "login"
+        else:
+            state = "allowed" if user.groups & groups else "denied"
+        tiles.append({**app_info, "url": url, "state": state, "allowed": state == "allowed"})
+    return tiles
 
 
 def create_portal_app(settings: PortalSettings | None = None, *, idp: IdentityProvider | None = None) -> Flask:
@@ -124,7 +134,9 @@ def create_portal_app(settings: PortalSettings | None = None, *, idp: IdentityPr
         response.headers["Content-Security-Policy"] = csp
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["X-Content-Type-Options"] = "nosniff"
-        response.headers["Referrer-Policy"] = "no-referrer"
+        # same-origin: el navegador envía Referer solo al propio portal, que es lo que
+        # Flask-WTF comprueba en HTTPS para dar por buena una petición POST (CSRF).
+        response.headers["Referrer-Policy"] = "same-origin"
         response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
         response.headers["Cache-Control"] = "no-store"
         if settings.is_production:
@@ -171,7 +183,11 @@ def create_portal_app(settings: PortalSettings | None = None, *, idp: IdentityPr
 
     @app.get("/adios")
     def adios() -> Any:
-        return render_template("adios.html")
+        # Tras cerrar sesión: el portal sigue visible, con los botones en gris.
+        # Pulsar cualquiera inicia de nuevo el login en Keycloak.
+        if g.user is not None:
+            return redirect(url_for("index"))
+        return render_template("portal.html", user=None, tiles=build_tiles(None, settings), logged_out=True)
 
     @app.get("/salud")
     def salud() -> Any:
