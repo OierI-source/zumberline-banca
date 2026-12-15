@@ -99,7 +99,7 @@ ROLE_PERMISSIONS: Mapping[Role, frozenset[Permission]] = {
 # Nivel de autorización: límite máximo (EUR) al CREAR una tarjeta virtual.
 ROLE_CARD_LIMITS: Mapping[Role, Decimal] = {
     Role.ADMIN: Decimal("5000.00"),     # máximo que permite la API
-    Role.OPERATOR: Decimal("1000.00"),
+    Role.OPERATOR: Decimal("5.00"),       # DEMO: antes 1000.00
 }
 
 # Scope de la API del banco que necesita cada permiso (segunda barrera).

@@ -170,7 +170,7 @@ def test_minimo_privilegio():
     assert Permission.AUDIT_VIEW not in permissions_for({Role.OPERATOR})
     assert Permission.CARDS_VIEW not in permissions_for({Role.AUDITOR})
     assert permissions_for({Role.ADMIN}) == frozenset(Permission)
-    assert max_card_limit_for({Role.OPERATOR}) == Decimal("1000.00")
+    assert max_card_limit_for({Role.OPERATOR}) == Decimal("5.00")
     assert max_card_limit_for({Role.VIEWER}) == Decimal("0")
 
 

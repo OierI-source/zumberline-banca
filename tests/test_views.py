@@ -29,7 +29,7 @@ def test_listado_de_tarjetas(login_as):
 
 def test_crear_tarjeta_virtual(login_as, fake_bank):
     response = login_as("bruno.operador").post("/tarjetas/nueva", data={
-        "usage_type": "SINGLE_USE", "limit": "250.00", "expires_in_days": "7", "allowed_mcc": "", "merchant_restriction": "",
+        "usage_type": "SINGLE_USE", "limit": "4.00", "expires_in_days": "7", "allowed_mcc": "", "merchant_restriction": "",
     })
     assert response.status_code == 302
     assert fake_bank.calls[0][0] == "create"
@@ -37,10 +37,10 @@ def test_crear_tarjeta_virtual(login_as, fake_bank):
 
 def test_operador_no_supera_su_nivel_de_autorizacion(login_as, fake_bank):
     response = login_as("bruno.operador").post("/tarjetas/nueva", data={
-        "usage_type": "PERMANENT", "limit": "1500.00", "expires_in_days": "30",
+        "usage_type": "PERMANENT", "limit": "10.00", "expires_in_days": "30",
     })
     assert response.status_code == 200
-    assert "hasta 1.000,00 €" in response.get_data(as_text=True)
+    assert "hasta 5,00 €" in response.get_data(as_text=True)
     assert fake_bank.calls == []
 
 
